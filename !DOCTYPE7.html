@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บริการรับทำสไลด์พรีเซนต์</title>
+    <!-- Tailwind CSS for layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,300;0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #FFFDD0; /* Cream background */
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Red Striped Background (Inspired by Image 2) */
+        .bg-stripes {
+            background: repeating-linear-gradient(
+                45deg,
+                #d90429,
+                #d90429 25px,
+                #b80022 25px,
+                #b80022 50px
+            );
+        }
+
+        /* Paper Texture Effect */
+        .paper-texture {
+            position: relative;
+        }
+        .paper-texture::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* SVG Noise for paper grain */
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.12'/%3E%3C/svg%3E");
+            pointer-events: none;
+            mix-blend-mode: multiply;
+            border-radius: inherit;
+            z-index: 5;
+        }
+
+        /* Ensure content stays above the noise if needed, or let noise overlay for realism */
+        .paper-texture-content {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Ripped Paper Edge SVG */
+        .ripped-paper-bottom {
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,0V46.29c47.79,22.2,103.59,32.15,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z' opacity='.25' fill='%23FFFDD0'/%3E%3Cpath d='M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z' opacity='.5' fill='%23FFFDD0'/%3E%3Cpath d='M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z' fill='%23FFFDD0'/%3E%3C/svg%3E");
+            background-size: cover;
+            background-position: center;
+            z-index: 10;
+        }
+
+        /* Sticker Style (Inspired by Image 1) */
+        .sticker {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            border: 4px solid #fff;
+            box-shadow: 4px 6px 15px rgba(0,0,0,0.3), inset 0px 0px 5px rgba(0,0,0,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 800;
+            color: #d90429;
+            /* Removed rotation here to let the wrapper handle the float animation smoothly */
+        }
+
+        /* Ticket Style for Pricing (Inspired by Image 1) */
+        .ticket {
+            position: relative;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.8); /* Hard shadow for pop-art feel */
+            border: 3px solid #111;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @media (min-width: 768px) {
+            .ticket {
+                box-shadow: 12px 12px 0px rgba(0,0,0,0.8);
+            }
+        }
+        
+        .ticket:hover {
+            transform: scale(1.03) translateY(-8px) !important;
+            z-index: 20;
+        }
+
+        /* Ticket Cutout Holes */
+        .ticket::before, .ticket::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            background-color: #FFFDD0;
+            border-radius: 50%;
+            transform: translateY(-50%);
+            border: 3px solid #111;
+            z-index: 5;
+        }
+        @media (min-width: 768px) {
+            .ticket::before, .ticket::after {
+                width: 30px; height: 30px;
+            }
+        }
+        .ticket::before { left: -12px; border-right-color: transparent; border-top-color: transparent; transform: translateY(-50%) rotate(45deg); }
+        .ticket::after { right: -12px; border-left-color: transparent; border-bottom-color: transparent; transform: translateY(-50%) rotate(45deg); }
+
+        @media (min-width: 768px) {
+            .ticket::before { left: -15px; }
+            .ticket::after { right: -15px; }
+        }
+
+        .ticket.ticket-red {
+            background-color: #d90429;
+            color: #FFFDD0;
+        }
+        .ticket.ticket-cream {
+            background-color: #FFFDD0;
+            color: #d90429;
+        }
+
+        /* Keyframe Animations */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        @keyframes float-reverse {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(10px) rotate(-3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(217, 4, 41, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(217, 4, 41, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(217, 4, 41, 0); }
+        }
+
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-float-delayed { animation: float-reverse 7s ease-in-out infinite alternate; }
+        
+        /* New Sticker Styles (Paper & Tape) */
+        .icon-diecut {
+            -webkit-text-stroke: 4px #fff;
+            filter: drop-shadow(3px 4px 3px rgba(0,0,0,0.35));
+            z-index: 10;
+        }
+        @media (min-width: 768px) {
+            .icon-diecut {
+                -webkit-text-stroke: 8px #fff;
+                filter: drop-shadow(4px 6px 4px rgba(0,0,0,0.35));
+            }
+        }
+        
+        .paper-label {
+            background-color: #fff;
+            padding: 6px 12px;
+            color: #111;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 2px 3px 8px rgba(0,0,0,0.25);
+            border: 1px solid #ddd;
+            /* สร้างรูปทรงกระดาษตัดขอบเบี้ยวๆ */
+            border-radius: 2px 10px 3px 8px / 8px 3px 10px 2px; 
+            z-index: 15;
+        }
+        @media (min-width: 768px) {
+            .paper-label { padding: 8px 18px; }
+        }
+
+        .washi-tape {
+            position: absolute;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.85), rgba(240,240,240,0.6));
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            height: 20px;
+            z-index: 25;
+            /* ตัดขอบเทปให้ดูรุ่ยๆ */
+            clip-path: polygon(2% 10%, 98% 0%, 100% 90%, 0% 100%);
+        }
+        @media (min-width: 768px) {
+            .washi-tape { height: 30px; }
+        }
+
+        /* Text Outline */
+        .text-outline {
+            color: white;
+            text-shadow: 
+                -1px -1px 0 #111,  
+                 1px -1px 0 #111,
+                -1px  1px 0 #111,
+                 1px  1px 0 #111,
+                 3px  3px 0 rgba(0,0,0,0.5);
+        }
+        @media (min-width: 768px) {
+            .text-outline {
+                text-shadow: 
+                -2px -2px 0 #111,  
+                 2px -2px 0 #111,
+                -2px  2px 0 #111,
+                 2px  2px 0 #111,
+                 4px  4px 0 rgba(0,0,0,0.5);
+            }
+        }
+
+        /* Fade In on Scroll */
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            will-change: opacity, visibility;
+        }
+        .fade-in-section.is-visible {
+            opacity: 1;
+            transform: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Hero Section -->
+    <header class="relative bg-stripes min-h-[70vh] md:min-h-[60vh] flex items-center justify-center pt-24 pb-32 px-4 overflow-hidden">
+        
+        <!-- Washi Tape Decorations -->
+        <div class="washi-tape paper-texture w-16 md:w-32 top-8 left-10 md:left-1/4 transform rotate-12"></div>
+        <!-- Tape near bottom right removed here to be attached directly to the sticker badge group below -->
+
+        <!-- Floating Decorative Elements (Sticker style) -->
+        <div class="hidden sm:block absolute top-12 left-10 text-[#d90429] animate-float text-4xl md:text-6xl icon-diecut transform -rotate-12">
+            <i class="fa-solid fa-plane-departure"></i>
+        </div>
+        
+        <!-- Paper Label Sticker 1 -->
+        <div class="absolute top-24 md:top-32 left-4 md:left-24 animate-float-delayed paper-label paper-texture text-[#d90429] transform rotate-6 text-sm md:text-xl">
+            <span class="paper-texture-content"><i class="fa-solid fa-fire mr-1"></i> HOT!</span>
+        </div>
+
+        <div class="hidden md:block absolute bottom-32 left-20 text-[#FFFDD0] animate-float-delayed text-5xl md:text-7xl icon-diecut transform rotate-12">
+            <i class="fa-solid fa-star"></i>
+        </div>
+
+        <div class="absolute top-16 md:top-20 right-4 md:right-10 text-[#FFFDD0] animate-float-delayed text-3xl md:text-5xl icon-diecut transform rotate-45">
+            <i class="fa-solid fa-bolt"></i>
+        </div>
+
+        <!-- Paper Label Sticker 2 (Adjusted position for mobile so it doesn't block "สวย") -->
+        <div class="absolute top-[65%] md:top-48 right-2 md:right-32 animate-float paper-label paper-texture transform -rotate-12 text-xs md:text-lg" style="background-color: #111; color: #FFFDD0; -webkit-text-stroke: 0;">
+            <span class="paper-texture-content">BEST VALUE</span>
+        </div>
+
+        <div class="hidden lg:block absolute bottom-40 right-20 text-[#111] animate-float text-6xl icon-diecut transform -rotate-12">
+            <i class="fa-solid fa-lightbulb"></i>
+        </div>
+
+        <!-- Main Content -->
+        <div class="relative z-10 text-center max-w-4xl mx-auto px-2">
+            <span class="inline-block bg-[#111] text-[#FFFDD0] px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-base font-bold mb-4 transform -rotate-2 shadow-lg">
+                <i class="fa-solid fa-sparkles mr-2"></i>อัพเกรดงานพรีเซนต์ของคุณ
+            </span>
+            <!-- Removed "ปัง" from heading -->
+            <h1 class="text-4xl sm:text-5xl md:text-7xl font-extrabold text-outline leading-tight mb-4 md:mb-6">
+                รับทำสไลด์สวย<br>
+                <span class="text-[#FFFDD0]">ดึงดูดทุกสายตา!</span>
+            </h1>
+            <p class="text-white text-base sm:text-lg md:text-2xl font-medium drop-shadow-md max-w-2xl mx-auto px-4 md:px-0">
+                ไม่ว่าจะงานเรียน งานนำเสนอโปรเจกต์ หรือพิทช์งานลูกค้า เราจัดการให้ สวย โดดเด่น ในราคาที่เอื้อมถึง
+            </p>
+        </div>
+
+        <!-- Sticker Badge Group (Sticker + Tapes floating together) -->
+        <div class="absolute bottom-12 right-2 sm:right-10 md:right-1/4 w-28 h-28 sm:w-32 sm:h-32 md:w-40 md:h-40 z-30 animate-float">
+            <!-- Left Tape -->
+            <div class="washi-tape paper-texture w-14 sm:w-16 md:w-20 top-[40%] -left-6 sm:-left-8 md:-left-10 transform -rotate-12 z-20"></div>
+            <!-- Right Tape -->
+            <div class="washi-tape paper-texture w-14 sm:w-16 md:w-20 top-[30%] -right-6 sm:-right-8 md:-right-10 transform rotate-12 z-20"></div>
+            
+            <!-- Main Sticker -->
+            <div class="sticker paper-texture w-full h-full relative z-30">
+                <div class="flex flex-col items-center paper-texture-content relative z-10">
+                    <span class="text-xs sm:text-sm md:text-base text-gray-700">เริ่มต้นเพียง</span>
+                    <span class="text-3xl sm:text-4xl md:text-5xl font-black text-[#d90429] leading-none my-0.5 md:my-1">15฿</span>
+                    <span class="text-[10px] sm:text-xs md:text-sm text-gray-700">ต่อหน้า</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ripped Paper SVG -->
+        <div class="ripped-paper-bottom"></div>
+    </header>
+
+    <!-- Pricing Section -->
+    <section class="py-16 md:py-20 px-4 md:px-8 max-w-6xl mx-auto relative z-10">
+        <div class="text-center mb-12 md:mb-16 fade-in-section">
+            <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#d90429] mb-3 md:mb-4">เลือกแพ็กเกจที่ใช่สำหรับคุณ</h2>
+            <p class="text-base sm:text-lg text-gray-700 font-medium">ราคาเป็นกันเอง คุณภาพเกินร้อย!</p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row justify-center items-center gap-12 lg:gap-16">
+            
+            <!-- Package 1: PDF -->
+            <div class="ticket paper-texture ticket-cream w-full max-w-[320px] md:max-w-sm p-6 md:p-8 flex flex-col items-center text-center fade-in-section" style="transform: rotate(-2deg);">
+                <!-- Tape -->
+                <div class="washi-tape paper-texture -top-3 md:-top-4 right-6 md:right-10 transform rotate-12 w-16 md:w-20"></div>
+
+                <div class="paper-texture-content flex flex-col items-center w-full">
+                    <div class="bg-[#d90429] text-white px-3 py-1 rounded text-[10px] md:text-xs font-bold uppercase tracking-wider mb-4">Standard</div>
+                    <i class="fa-regular fa-file-pdf text-5xl md:text-6xl mb-4 text-[#111]"></i>
+                    <h3 class="text-2xl md:text-3xl font-extrabold text-[#111] mb-2">ไฟล์ PDF</h3>
+                    <p class="text-gray-600 text-sm md:text-base mb-6 font-medium">สไลด์สวยงาม เรียบร้อย เหมาะสำหรับส่งงานหรือพริ้นต์</p>
+                    
+                    <div class="mt-auto border-t-2 border-dashed border-gray-400 w-full pt-4 md:pt-6">
+                        <div class="text-4xl md:text-5xl font-black text-[#d90429]">15.-</div>
+                        <div class="text-gray-500 text-sm md:text-base font-medium mt-1">บาท / หน้า</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Package 2: Link + Animation (Premium) -->
+            <div class="ticket paper-texture ticket-red w-full max-w-[320px] md:max-w-sm p-6 md:p-8 flex flex-col items-center text-center fade-in-section relative" style="transform: rotate(2deg);">
+                <!-- Tape -->
+                <div class="washi-tape paper-texture -top-3 md:-top-3 left-6 md:left-8 transform -rotate-6 w-20 md:w-24" style="background-image: linear-gradient(to right, rgba(255,253,208,0.9), rgba(255,253,208,0.6));"></div>
+
+                <!-- Recommended Tag -->
+                <div class="paper-label paper-texture absolute -top-4 -right-2 md:-right-4 bg-[#111] text-[#FFFDD0] text-[10px] md:text-xs font-bold px-3 md:px-4 py-1.5 md:py-2 transform rotate-12 shadow-lg !border-white !border-2" style="background-color: #111;">
+                    <span class="paper-texture-content"><i class="fa-solid fa-star text-yellow-400 mr-1"></i> แนะนำ!</span>
+                </div>
+
+                <div class="paper-texture-content flex flex-col items-center w-full">
+                    <div class="bg-[#FFFDD0] text-[#d90429] px-3 py-1 rounded text-[10px] md:text-xs font-bold uppercase tracking-wider mb-4">Premium</div>
+                    <i class="fa-solid fa-wand-magic-sparkles text-5xl md:text-6xl mb-4 text-[#FFFDD0]"></i>
+                    <h3 class="text-2xl md:text-3xl font-extrabold text-white mb-2">ลิ้งก์ + อนิเมชั่น</h3>
+                    <ul class="text-white/90 text-xs md:text-sm mb-6 space-y-2 text-left w-full pl-2 md:pl-4 font-medium">
+                        <li><i class="fa-solid fa-check text-[#FFFDD0] mr-2"></i> มีเอฟเฟกต์เคลื่อนไหวสวยงาม</li>
+                        <li><i class="fa-solid fa-check text-[#FFFDD0] mr-2"></i> เปิดผ่านลิ้งก์ สะดวก ไม่ต้องโหลด</li>
+                        <li class="font-bold text-[#FFFDD0] text-sm md:text-base"><i class="fa-solid fa-infinity mr-2"></i> ดูได้ตลอด ไม่มีหมดอายุ!</li>
+                    </ul>
+                    
+                    <div class="mt-auto border-t-2 border-dashed border-white/50 w-full pt-4 md:pt-6">
+                        <div class="text-4xl md:text-5xl font-black text-[#FFFDD0]">30.-</div>
+                        <div class="text-[#FFFDD0]/80 text-sm md:text-base font-medium mt-1">บาท / หน้า</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Call to Action Section -->
+    <section class="bg-[#111] text-[#FFFDD0] py-12 md:py-16 px-4 mt-8 md:mt-10 relative overflow-hidden">
+        <!-- Background elements -->
+        <div class="absolute top-0 left-0 w-full h-full opacity-10" style="background-image: radial-gradient(#FFFDD0 2px, transparent 2px); background-size: 20px 20px;"></div>
+        
+        <!-- Tape Decoration for Call to Action -->
+        <div class="washi-tape paper-texture top-0 left-1/2 transform -translate-x-1/2 rotate-2 w-24 md:w-32" style="background-color: #d90429; background-image: none; opacity: 0.95;"></div>
+        
+        <div class="max-w-4xl mx-auto text-center relative z-10 fade-in-section">
+            <h2 class="text-2xl sm:text-3xl md:text-5xl font-bold mb-4 md:mb-6 leading-snug">พร้อมให้เราสร้างสรรค์<br class="block sm:hidden">สไลด์ให้คุณหรือยัง?</h2>
+            <p class="text-sm sm:text-lg md:text-xl text-gray-400 mb-8 md:mb-10 font-light">ส่งเนื้อหามาให้เราประเมินราคาฟรี ไม่มีค่าใช้จ่ายแอบแฝง</p>
+            
+            <!-- Added ID openModalBtn for popup trigger -->
+            <a href="#" id="openModalBtn" class="inline-flex items-center justify-center px-6 md:px-8 py-3 md:py-4 text-lg md:text-xl font-bold bg-[#d90429] text-white rounded-full hover:bg-white hover:text-[#d90429] transition duration-300 transform hover:scale-105 shadow-[0_0_0_0_rgba(217,4,41,0.7)]" style="animation: pulse-glow 2s infinite;">
+                <i class="fa-brands fa-line text-xl md:text-2xl mr-2 md:mr-3"></i> ทักแชทสั่งทำเลย!
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-[#0a0a0a] text-gray-500 py-6 text-center text-xs md:text-sm font-medium">
+        <p>© 2026 Slide Service. Make your presentation pop.</p>
+    </footer>
+
+    <!-- Popup Modal (Updated without QR Image) -->
+    <div id="qrModal" class="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div id="qrModalContent" class="bg-[#FFFDD0] p-8 md:p-10 rounded-3xl max-w-sm w-[90%] text-center relative paper-texture shadow-[0_0_40px_rgba(217,4,41,0.2)] transform scale-95 transition-transform duration-300 border-4 border-[#111]">
+            
+            <!-- Close Button -->
+            <button id="closeModalBtn" class="absolute -top-4 -right-4 w-10 h-10 flex items-center justify-center bg-[#111] rounded-full text-white hover:bg-[#d90429] hover:scale-110 transition-all shadow-lg z-20 border-2 border-white">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <!-- Tape Decor inside modal -->
+            <div class="washi-tape paper-texture -top-4 left-1/2 transform -translate-x-1/2 -rotate-2 w-28 z-10" style="background-color: #d90429; background-image: none; opacity: 0.95;"></div>
+
+            <div class="paper-texture-content relative z-10 pt-2">
+                <div class="bg-[#111] text-[#FFFDD0] px-3 py-1 rounded text-xs font-bold uppercase tracking-wider mb-4 inline-block transform -rotate-2">
+                    <i class="fa-solid fa-sparkles mr-1"></i> Add LINE To Order
+                </div>
+                
+                <h3 class="text-3xl font-extrabold text-[#d90429] mb-4 leading-tight">แอด LINE<br><span class="text-[#111] text-xl">เพื่อสั่งทำหรือสอบถาม</span></h3>
+                
+                <p class="text-gray-600 mb-6 font-medium text-sm md:text-base">แอดเพื่อนผ่านเบอร์โทรศัพท์ด้านล่างได้เลยครับ</p>
+                
+                <!-- Phone Number / Line Number in the same line -->
+                <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border-2 border-dashed border-gray-300 relative overflow-hidden mb-2 flex items-center justify-center gap-2 md:gap-3">
+                    <!-- Little tape on phone card -->
+                    <div class="washi-tape top-0 right-0 transform translate-x-4 -translate-y-2 rotate-45 w-16 opacity-50"></div>
+                    
+                    <i class="fa-brands fa-line text-[#00B900] text-3xl md:text-4xl drop-shadow-sm"></i>
+                    <div class="text-xl sm:text-2xl md:text-3xl font-black text-[#111] tracking-wider pt-1 whitespace-nowrap">
+                        082-907-2415
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts for animations & Modal -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // ----------------------------------------------------
+            // 1. Intersection Observer for fade-in elements on scroll
+            // ----------------------------------------------------
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.15
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            const fadeElements = document.querySelectorAll('.fade-in-section');
+            fadeElements.forEach(el => {
+                observer.observe(el);
+            });
+
+            // ----------------------------------------------------
+            // 2. Interactive Ticket Hover Effect (Desktop only)
+            // ----------------------------------------------------
+            const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+            if(isDesktop) {
+                const tickets = document.querySelectorAll('.ticket');
+                tickets.forEach(ticket => {
+                    ticket.addEventListener('mousemove', (e) => {
+                        const rect = ticket.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
+                        
+                        const centerX = rect.width / 2;
+                        const centerY = rect.height / 2;
+                        
+                        const rotateX = ((y - centerY) / centerY) * -4;
+                        const rotateY = ((x - centerX) / centerX) * 4;
+                        
+                        if(ticket.matches(':hover')) {
+                           ticket.style.transform = `scale(1.03) translateY(-8px) perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                        }
+                    });
+                    
+                    ticket.addEventListener('mouseleave', () => {
+                        const originalTransform = ticket.getAttribute('style').split(';').find(s => s.includes('transform'));
+                        ticket.style.transform = originalTransform ? originalTransform.split(':')[1].trim() : '';
+                    });
+                });
+            }
+
+            // ----------------------------------------------------
+            // 3. Modal Popup Logic
+            // ----------------------------------------------------
+            const modal = document.getElementById('qrModal');
+            const modalContent = document.getElementById('qrModalContent');
+            const openBtn = document.getElementById('openModalBtn');
+            const closeBtn = document.getElementById('closeModalBtn');
+
+            function openModal(e) {
+                if(e) e.preventDefault();
+                // Show modal overlay
+                modal.classList.remove('hidden');
+                // Trigger reflow to apply transition
+                void modal.offsetWidth;
+                // Fade in and scale up
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }
+
+            function closeModal() {
+                // Fade out and scale down
+                modal.classList.add('opacity-0');
+                modalContent.classList.remove('scale-100');
+                modalContent.classList.add('scale-95');
+                // Wait for transition to end before hiding
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+
+            openBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+            
+            // Close modal when clicking outside the box
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
